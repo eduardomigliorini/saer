@@ -132,7 +132,7 @@ function casar(l){
 }
 
 /* ---------- Telas ---------- */
-let pag="membros";const F={q:"",div:"",st:"",ord:"nome"};let R=null,poupar=new Set();
+let pag="membros";const F={q:"",div:"",st:"",ord:"nome"};let R=null,licSel=null,poupar=new Set();
 const PAGS=[["membros","Membros"],["horas","Lançar horas",1],["fechar","Fechar semana",1],["licitacao","Licitação",1],["historico","Histórico"],["ajustes","Ajustes",1]];
 function casca(){
   $("#nav").innerHTML=PAGS.filter(p=>!p[2]||admin).map(p=>`<button data-p="${p[0]}" class="${p[0]===pag?"on":""}" ${p[0]===pag?'aria-current="page"':""}>${p[1]}</button>`).join("");
@@ -172,9 +172,9 @@ fechar(){
   <div class="card"><h2>Bateram a meta (${sim.length})</h2><p class="mut" style="margin:0">${sim.map(m=>{const e=efeito(m);return esc(m.nome)+(e?` (${m.strikes} → ${m.strikes+e} strikes)`:"")}).join(", ")||"Ninguém."}</p></div>
   <div class="bar"><button class="b" data-a="fechar">Fechar semana e dar ${n} strike${n===1?"":"s"}</button>${u?`<button class="b s" data-a="desfazer">Desfazer fechamento da semana ${nSemana()-1}</button>`:""}</div>`},
 licitacao(){
-  const w=Object.entries(S.semanas||{}).sort((a,b)=>b[1].fim-a[1].fim);let L={};try{L=JSON.parse(localStorage.getItem("saer-lic"))||{}}catch(e){}
-  return `<h1>Licitação</h1><p class="sub">O top 3 sai sozinho das horas lançadas.</p><div class="lic"><div class="card" style="display:grid;gap:14px">
-  <label class="f">Semana<select id="lsem"><option value="">Atual (${nSemana()})</option>${w.map(([k,x])=>`<option value="${k}">Semana ${x.n}, fechada em ${dia(x.fim)}</option>`).join("")}</select></label>
+  const w=Object.entries(S.semanas||{}).sort((a,b)=>b[1].fim-a[1].fim);const tem=membros().some(m=>m.seg>0),sel=licSel!==null&&(licSel===""||(S.semanas||{})[licSel])?licSel:tem||!w.length?"":w[0][0];let L={};try{L=JSON.parse(localStorage.getItem("saer-lic"))||{}}catch(e){}
+  return `<h1>Licitação</h1><p class="sub">${tem||!w.length?"O top 3 sai sozinho das horas lançadas.":`A semana ${nSemana()} ainda não tem horas. Fica o resultado da semana ${w[0][1].n} até você lançar as novas.`}</p><div class="lic"><div class="card" style="display:grid;gap:14px">
+  <label class="f">Semana<select id="lsem"><option value="" ${sel===""?"selected":""}>Atual (${nSemana()})${tem?"":", sem horas"}</option>${w.map(([k,x])=>`<option value="${k}" ${k===sel?"selected":""}>Semana ${x.n}, fechada em ${dia(x.fim)}</option>`).join("")}</select></label>
   <label class="f">Título<input id="ltit" value="${esc(L.ltit??"Licitação SAER")}"></label>
   <label class="f">Valor do top 1<input id="lv1" inputmode="numeric" value="${esc(L.lv1??"1500000")}"></label><label class="f">Valor do top 2<input id="lv2" inputmode="numeric" value="${esc(L.lv2??"1000000")}"></label><label class="f">Valor do top 3<input id="lv3" inputmode="numeric" value="${esc(L.lv3??"500000")}"></label>
   <label class="f">Admins, um por linha: Nome | ID<textarea id="ladm" style="min-height:90px">${esc(L.ladm??"")}</textarea></label><label class="f">Valor de cada admin<input id="lva" inputmode="numeric" value="${esc(L.lva??"700000")}"></label>
@@ -227,7 +227,7 @@ function desenhar(){
   const G="#c9ad78",W=1450,H=ad.length?649+60+(ad.length+1)*50:649,x=cv.getContext("2d");cv.width=W*2;cv.height=H*2;x.setTransform(2,0,0,2,0,0);
   x.fillStyle="#000";x.fillRect(0,0,W,H);if(logo.complete&&logo.naturalWidth)x.drawImage(logo,915,(H-475)/2,475,475);
   x.fillStyle=G;x.textAlign="center";x.textBaseline="alphabetic";x.font="italic 46px Anton, Impact, sans-serif";x.save();x.translate(444,97);x.transform(1,0,-.12,1,0,0);x.fillText(val("ltit"),0,0,740);x.restore();
-  x.strokeStyle="#8a7550";x.lineWidth=1;x.textBaseline="middle";
+  x.strokeStyle="#8a7550";x.lineWidth=2;x.textBaseline="middle";
   const cel=(t,a,b,c,d,h)=>{x.strokeRect(a+.5,b+.5,c-a,d-b);x.fillStyle=h?G:"#fff";x.font=(h?700:500)+" 14px Archivo, Arial";t=String(t);if(x.measureText(t).width>c-a-14){while(t.length>1&&x.measureText(t+"…").width>c-a-14)t=t.slice(0,-1);t+="…"}x.fillText(t,(a+c)/2,(b+d)/2+1)};
   const X=[64,224,344,493,653,824],Y=[125,213,302,391,480,568];
   ["QRA","ID","TEMPO","MOTIVO","VALOR"].forEach((h,c)=>cel(h,X[c],Y[0],X[c+1],Y[1],1));
@@ -312,12 +312,12 @@ const A={
   recusar(k){gravar({["pedidos/"+k]:null},"Pedido recusado.")},
   async tirarAdmin(k){const p=S.admins[k];if(await confirma(`Remover ${p.nome}?`,"A pessoa deixa de poder editar.","Remover",1))gravar({["admins/"+k]:null},"Admin removido.",`Removeu o admin ${p.nome}`)}
 };
-document.addEventListener("click",e=>{const b=e.target.closest("[data-p],[data-a]");if(!b)return;if(b.dataset.p){pag=b.dataset.p;tela();scrollTo(0,0)}else A[b.dataset.a](b.dataset.k,b)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-p],[data-a]");if(!b)return;if(b.dataset.p){pag=b.dataset.p;licSel=null;tela();scrollTo(0,0)}else A[b.dataset.a](b.dataset.k,b)});
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="q"){F.q=t.value;linhas()}else if({fdiv:1,fst:1,ford:1}[t.id]){F[{fdiv:"div",fst:"st",ford:"ord"}[t.id]]=t.value;linhas()}
   else if(t.dataset.nv)R.novos[t.dataset.nv][t.dataset.c]=t.type==="checkbox"?t.checked:t.value;
   else if(t.dataset.poupar){t.checked?poupar.delete(t.dataset.poupar):poupar.add(t.dataset.poupar);const id=t.dataset.poupar;tela();$(`[data-poupar="${id}"]`).focus()}
-  else if(t.closest(".lic"))desenhar()
+  else if(t.closest(".lic")){if(t.id==="lsem")licSel=t.value;desenhar()}
   else if(R&&(t.id==="rk"||t.name==="modo")){const v=$("#rk").value,md=$("[name=modo]:checked").value;R=null;$("#prev").innerHTML="";if(t.name==="modo")R={txt:v,modo:md,novos:{},...lerRanking(v)},$("#prev").innerHTML=previa()}});
 document.addEventListener("submit",async e=>{const f=e.target,t=f.dataset.f;if(!t)return;e.preventDefault();const v=Object.fromEntries(new FormData(f)),bt=f.querySelector("button:not([type=button])");bt.disabled=true;
   try{
