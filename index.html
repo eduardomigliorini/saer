@@ -211,7 +211,7 @@ function previa(){
    if(rep)return `<tr><td>${esc(l.nome)}</td><td colspan="4">${hms(l.seg)}</td><td class="w warn">Repetido no ranking, será ignorado</td></tr>`;
    if(!m){const n=R.novos[i]??={on:true,id:l.id,div:/CORE/i.test(l.tag)?"CORE":"PCERJ"};return `<tr><td>${esc(l.nome)}</td><td><input data-nv="${i}" data-c="id" value="${esc(n.id)}" placeholder="ID no jogo" aria-label="ID de ${esc(l.nome)}" style="width:110px" inputmode="numeric"></td><td><select data-nv="${i}" data-c="div" aria-label="Divisão de ${esc(l.nome)}">${divs(n.div)}</select></td><td>${hms(l.seg)}</td><td colspan="2" class="w"><label class="c warn"><input type="checkbox" data-nv="${i}" data-c="on" ${n.on?"checked":""}>Sem cadastro: cadastrar agora</label></td></tr>`}
    const s=(R.modo==="som"?m.seg||0:0)+l.seg,x={...m,seg:s},t=/CORE/i.test(l.tag)&&m.div!=="CORE";
-   return `<tr><td>${esc(m.nome)}</td><td>${esc(m.id)}</td><td>${esc(m.div)}</td><td>${hms(s)}</td><td>${status(x)}</td><td class="w warn">${t?`No Discord está [${esc(l.tag)}], no cadastro ${esc(m.div)}`:""}</td></tr>`}).join("")}</tbody></table></div>
+   return `<tr><td>${esc(m.nome)}</td><td>${esc(m.id)}</td><td>${esc(m.div)}</td><td>${hms(s)}</td><td>${status(x)}</td><td class="w warn">${t?`<div class="bar" style="margin:0">No Discord está [${esc(l.tag)}], no cadastro ${esc(m.div)} <button class="b m" data-a="virarCore" data-k="${esc(m.id)}" aria-label="Alterar ${esc(m.nome)} para CORE">Alterar para CORE</button></div>`:""}</td></tr>`}).join("")}</tbody></table></div>
   <div class="end" style="margin-top:14px"><button class="b" data-a="salvarHoras">Salvar horas</button></div></div>`;
 }
 /* licitação */
@@ -273,6 +273,7 @@ const A={
   async st(k,b){const m=de(k),n=+b.dataset.n;if(!m||n<0&&!m.strikes)return;await gravar({[`membros/m${k}/strikes`]:db.inc(n)},`${m.nome}: ${n>0?"+1":"−1"} strike.`,`${m.nome} (${k}): ${n>0?"+1":"−1"} strike manual`)},
   async excluir(k){const m=de(k);dlg.close();if(await confirma(`Excluir ${m.nome}?`,"O cadastro e os strikes são apagados. O histórico das semanas fechadas fica.","Excluir",1))await gravar({["membros/m"+k]:null,["discord/m"+k]:null},"Membro excluído.",`Excluiu ${m.nome} (${k}), que tinha ${m.strikes||0} strike(s)`)},
   conferir(){const txt=$("#rk").value;R={txt,modo:$("[name=modo]:checked").value,novos:{},...lerRanking(txt)};$("#prev").innerHTML=previa()},
+  async virarCore(k,b){const m=de(k);if(!m)return;b.disabled=true;if(await gravar({[`membros/m${k}/div`]:"CORE"},`${m.nome} agora é CORE, meta de ${metaTxt(cfg().metas.CORE)}.`,`${m.nome} (${k}): divisão ${m.div} → CORE`)&&R)$("#prev").innerHTML=previa();else b.disabled=false},
   async salvarHoras(){
     analisar();const o={},t=new Set();let n=0;
     if(R.modo==="sub")for(const m of membros())o[`membros/m${m.id}/seg`]=0;
