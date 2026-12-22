@@ -89,7 +89,7 @@ async function dbFirebase(cfg){
   const app=A.initializeApp(cfg),au=U.getAuth(app),d=D.getDatabase(app);
   return{teste:false,inc:n=>D.increment(n),
     sub:(p,cb,er)=>D.onValue(p==="logs"?D.query(D.ref(d,p),D.limitToLast(200)):D.ref(d,p),s=>cb(s.val()),er),
-    update:o=>D.update(D.ref(d),o),
+    update:o=>D.update(D.ref(d),o),ler:async p=>(await D.get(D.ref(d,p))).val(),
     onUser:cb=>U.onAuthStateChanged(au,u=>cb(u&&{uid:u.uid,email:u.email,nome:u.displayName||u.email})),
     entrar:(e,s)=>U.signInWithEmailAndPassword(au,e,s),
     criar:async(n,e,s)=>{const r=await U.createUserWithEmailAndPassword(au,e,s);await U.updateProfile(r.user,{displayName:n});return{uid:r.user.uid,email:e,nome:n}},
@@ -101,6 +101,7 @@ function dbTeste(){
   const emit=()=>{try{localStorage.setItem("saer-teste",JSON.stringify(T))}catch(e){}subs.forEach(([p,cb])=>cb(T[p]?JSON.parse(JSON.stringify(T[p])):T[p]??null))};
   return{teste:true,inc:n=>({__i:n}),sub(p,cb){const x=[p,cb];subs.push(x);cb(T[p]??null);return()=>{subs=subs.filter(y=>y!==x)}},
     async update(o){for(const[k,v]of Object.entries(o)){const ks=k.split("/"),f=ks.pop();let n=T;for(const q of ks)n=n[q]??={};if(v===null)delete n[f];else n[f]=v&&v.__i!==undefined?(n[f]||0)+v.__i:JSON.parse(JSON.stringify(v))}emit()},
+    async ler(p){return T[p]??null},
     onUser:cb=>cb({uid:"teste",email:"",nome:"Admin (teste)"}),apagar(){try{localStorage.removeItem("saer-teste")}catch(e){}location.reload()},async sair(){}};
 }
 let seq=0;const chave=()=>Date.now().toString(36)+(seq++).toString(36)+Math.random().toString(36).slice(2,6);
@@ -181,7 +182,7 @@ licitacao(){
 historico(){
   const w=Object.entries(S.semanas||{}).sort((a,b)=>b[1].fim-a[1].fim);
   return `<h1>Histórico</h1><p class="sub">Semanas fechadas, com quem bateu a meta e quem levou strike.</p>`+(w.map(([k,x],i)=>{const l=Object.values(x.m||{}).sort((a,b)=>b.seg-a.seg),st=l.filter(m=>m.d>0);
-  return `<details class="card" ${i?"":"open"}><summary><b>Semana ${x.n}</b>, fechada em ${quando(x.fim)} por ${esc(x.por)}. ${st.length} strike${st.length===1?"":"s"}.</summary><div class="bar" style="margin-top:10px"><button class="b s m" data-a="relatorio" data-k="${k}">Copiar relatório para o Discord</button></div><div class="tw"><table><thead><tr><th>Nome</th><th>Divisão</th><th>Fez</th><th>Meta</th><th>Resultado</th><th>Strikes</th></tr></thead><tbody>${l.map(m=>`<tr><td>${esc(m.nome)}</td><td>${esc(m.div)}</td><td>${hms(m.seg)}</td><td>${metaTxt(m.meta)}</td><td>${m.seg>=m.meta?'<span class="ok">✓ Cumprida</span>':m.d>0?'<span class="bad">✗ +1 strike</span>':'<span class="warn">Não bateu, sem strike</span>'}</td><td>${m.antes} → ${m.antes+m.d}</td></tr>`).join("")}</tbody></table></div></details>`}).join("")||'<div class="card">Nenhuma semana fechada ainda.</div>')
+  return `<details class="card" ${i?"":"open"}><summary><b>Semana ${x.n}</b>, fechada em ${quando(x.fim)} por ${esc(x.por)}. ${st.length} strike${st.length===1?"":"s"}.</summary><div class="bar" style="margin-top:10px"><button class="b s m" data-a="relatorio" data-k="${k}">Copiar relatório para o Discord</button></div><div class="tw"><table><thead><tr><th>Nome</th><th>Divisão</th><th>Fez</th><th>Meta</th><th>Resultado</th><th>Strikes</th></tr></thead><tbody>${l.map(m=>`<tr><td>${esc(m.nome)}</td><td>${esc(m.div)}</td><td>${hms(m.seg)}</td><td>${metaTxt(m.meta)}</td><td>${m.seg>=m.meta?'<span class="ok">✓ Cumprida</span>':m.d>0?'<span class="bad">✗ +1 strike</span>':'<span class="warn">Não bateu, sem strike</span>'}</td><td>${m.antes} → ${m.antes+m.d}${admin&&!de(m.id)?` <button class="b d m" data-a="excluir" data-k="${esc(m.id)}" aria-label="Apagar dados de ${esc(m.nome)}">Já saiu: apagar dados</button>`:""}</td></tr>`).join("")}</tbody></table></div></details>`}).join("")||'<div class="card">Nenhuma semana fechada ainda.</div>')
   +(admin?`<div class="card"><h2>Últimas alterações</h2><div class="tw"><table><tbody>${Object.values(S.logs||{}).sort((a,b)=>b.t-a.t).slice(0,100).map(l=>`<tr><td class="mut">${quando(l.t)}</td><td>${esc(l.por)}</td><td class="w">${esc(l.txt)}</td></tr>`).join("")||"<tr><td>Nada ainda.</td></tr>"}</tbody></table></div></div>`:"")},
 ajustes(){
   const c=cfg();return `<h1>Ajustes</h1><p class="sub">Valem para todos os admins.</p><form class="card" data-f="cfg"><h2>Regras de meta e strike</h2><div class="g2">
@@ -271,7 +272,15 @@ const A={
   novo(){formMembro()},editar(k){formMembro(de(k))},
   async importar(){const o={};for(const[id,nome,div,strikes]of INICIAIS)o["membros/m"+id]={id:String(id),nome,div,cargo:"anjo negro",strikes,seg:0};await gravar(o,"Membros importados.","Importou os membros do painel antigo")},
   async st(k,b){const m=de(k),n=+b.dataset.n;if(!m||n<0&&!m.strikes)return;await gravar({[`membros/m${k}/strikes`]:db.inc(n)},`${m.nome}: ${n>0?"+1":"−1"} strike.`,`${m.nome} (${k}): ${n>0?"+1":"−1"} strike manual`)},
-  async excluir(k){const m=de(k);dlg.close();if(await confirma(`Remover ${m.nome}?`,`ID ${m.id}, ${m.strikes||0} strike(s). O cadastro e os strikes são apagados. O histórico das semanas fechadas fica.`,"Remover",1))await gravar({["membros/m"+k]:null,["discord/m"+k]:null},`${m.nome} foi removido.`,`Removeu ${m.nome} (${k}), que tinha ${m.strikes||0} strike(s)`)},
+  async excluir(k){
+    const sem=Object.entries(S.semanas||{}).filter(([,w])=>w.m&&w.m["m"+k]),m=de(k)||(sem[0]&&sem[0][1].m["m"+k]);if(!m)return;dlg.close();
+    if(!await confirma(`Remover ${m.nome}?`,`Apaga tudo de ${m.nome} (ID ${k}): cadastro, strikes, horas, Discord ID e a participação nas semanas do Histórico. Não dá para desfazer.`,"Remover tudo",1))return;
+    try{
+      const o={["membros/m"+k]:null,["discord/m"+k]:null};
+      for(const[s]of Object.entries(S.semanas||{}).filter(([,w])=>w.m&&w.m["m"+k]))o[`semanas/${s}/m/m${k}`]=null;
+      for(const[l,x]of Object.entries(await db.ler("logs")||{}))if(String(x.txt).includes(`(${k})`))o["logs/"+l]=null;
+      await db.update({...o,...log("Removeu um membro e todos os dados dele")});poupar.delete(String(k));toast(`Tudo de ${m.nome} foi apagado.`)
+    }catch(e){/permission/i.test((e&&e.code||"")+e)?toast("O banco não deixou apagar. Publique as regras novas (regras-firebase.json) no Firebase e tente de novo.",1):erro(e)}},
   conferir(){const txt=$("#rk").value;R={txt,modo:$("[name=modo]:checked").value,novos:{},...lerRanking(txt)};$("#prev").innerHTML=previa()},
   async virarCore(k,b){const m=de(k);if(!m)return;b.disabled=true;if(await gravar({[`membros/m${k}/div`]:"CORE"},`${m.nome} agora é CORE, meta de ${metaTxt(cfg().metas.CORE)}.`,`${m.nome} (${k}): divisão ${m.div} → CORE`)&&R)$("#prev").innerHTML=previa();else b.disabled=false},
   async salvarHoras(){
