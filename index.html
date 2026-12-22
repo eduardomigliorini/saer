@@ -195,7 +195,7 @@ function linhas(){
   const tb=$("#tb");if(!tb)return;const q=norm(F.q);
   const l=membros().filter(m=>(!q||norm(m.nome).includes(q)||String(m.id).includes(q))&&(!F.div||m.div===F.div)&&(!F.st||(F.st==="ok"?bateu(m):F.st==="nao"?!bateu(m):m.strikes>0)))
    .sort((a,b)=>F.ord==="nome"?a.nome.localeCompare(b.nome):(b[F.ord]||0)-(a[F.ord]||0)||a.nome.localeCompare(b.nome));
-  tb.innerHTML=l.map(m=>`<tr class="${noLim(m)?"lim":""}"><td>${esc(m.id)}</td><td><b>${esc(m.nome)}</b></td><td>${esc(m.div)}</td><td class="hm">${esc(m.cargo)}</td><td>${pips(m.strikes||0)}</td><td>${hms(m.seg)} <span class="mut">/ ${metaTxt(meta(m))}</span><div class="pg"><i class="${bateu(m)?"k":""}" style="width:${Math.min(100,meta(m)?(m.seg||0)/meta(m)*100:100)}%"></i></div></td><td>${status(m)}</td>${admin?`<td><div class="acts"><button class="b s m" data-a="st" data-n="1" data-k="${esc(m.id)}" aria-label="Dar 1 strike para ${esc(m.nome)}">+1 strike</button><button class="b s m" data-a="st" data-n="-1" data-k="${esc(m.id)}" ${m.strikes?"":"disabled"} aria-label="Tirar 1 strike de ${esc(m.nome)}">−1</button><button class="b s m" data-a="editar" data-k="${esc(m.id)}">Editar</button></div></td>`:""}</tr>`).join("")||`<tr><td colspan="8">Ninguém encontrado com esse filtro.</td></tr>`;
+  tb.innerHTML=l.map(m=>`<tr class="${noLim(m)?"lim":""}"><td>${esc(m.id)}</td><td><b>${esc(m.nome)}</b></td><td>${esc(m.div)}</td><td class="hm">${esc(m.cargo)}</td><td>${pips(m.strikes||0)}</td><td>${hms(m.seg)} <span class="mut">/ ${metaTxt(meta(m))}</span><div class="pg"><i class="${bateu(m)?"k":""}" style="width:${Math.min(100,meta(m)?(m.seg||0)/meta(m)*100:100)}%"></i></div></td><td>${status(m)}</td>${admin?`<td><div class="acts"><button class="b s m" data-a="st" data-n="1" data-k="${esc(m.id)}" aria-label="Dar 1 strike para ${esc(m.nome)}">+1 strike</button><button class="b s m" data-a="st" data-n="-1" data-k="${esc(m.id)}" ${m.strikes?"":"disabled"} aria-label="Tirar 1 strike de ${esc(m.nome)}">−1</button><button class="b s m" data-a="editar" data-k="${esc(m.id)}">Editar</button><button class="b d m" data-a="excluir" data-k="${esc(m.id)}" aria-label="Remover ${esc(m.nome)}">Remover</button></div></td>`:""}</tr>`).join("")||`<tr><td colspan="8">Ninguém encontrado com esse filtro.</td></tr>`;
 }
 /* prévia do ranking */
 function analisar(){
@@ -246,7 +246,7 @@ function fazPdf(){
 /* ---------- Ações ---------- */
 const dlg=$("#dlg");
 function abrir(h){dlg.innerHTML=h;dlg.showModal()}
-function confirma(t,p,b,perigo){return new Promise(r=>{abrir(`<form method="dialog"><h2 style="margin:0">${esc(t)}</h2><p style="margin:0">${esc(p)}</p><div class="end"><button class="b s" value="n">Cancelar</button><button class="b ${perigo?"d":""}" value="s">${esc(b)}</button></div></form>`);dlg.returnValue="";dlg.onclose=()=>{dlg.onclose=null;r(dlg.returnValue==="s")}})}
+function confirma(t,p,b,perigo){return new Promise(r=>{abrir(`<form method="dialog"><h2 style="margin:0">${esc(t)}</h2><p style="margin:0">${esc(p)}</p><div class="end"><button class="b s" value="n">Cancelar</button><button class="b ${perigo?"d":""}" value="s">${esc(b)}</button></div></form>`);dlg.returnValue="";dlg.onclose=()=>{if(dlg.open)return;dlg.onclose=null;r(dlg.returnValue==="s")}})}
 const de=k=>(S.membros||{})["m"+k];
 function formMembro(m){
   abrir(`<form data-f="membro" data-k="${m?esc(m.id):""}"><h2 style="margin:0">${m?"Editar "+esc(m.nome):"Adicionar membro"}</h2>
@@ -254,7 +254,7 @@ function formMembro(m){
   <label class="f">Divisão<select name="div">${divs(m&&m.div)}</select></label><label class="f">Cargo<input name="cargo" list="cg" value="${esc(m?m.cargo:"anjo negro")}"><datalist id="cg">${[...new Set(membros().map(x=>x.cargo).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></label>
   <label class="f">Discord ID (opcional)<input name="discord" pattern="[0-9]{15,21}" inputmode="numeric" value="${esc(m?(S.discord||{})["m"+m.id]:"")}"></label>
   ${m?`<div class="g2"><label class="f">Strikes<input type="number" min="0" name="strikes" required value="${m.strikes||0}"></label><label class="f">Minutos na semana<input type="number" min="0" step="any" name="min" required value="${+((m.seg||0)/60).toFixed(2)}"></label></div>`:""}
-  <div class="end">${m?`<button type="button" class="b d" style="margin-right:auto" data-a="excluir" data-k="${esc(m.id)}">Excluir</button>`:""}<button type="button" class="b s" data-a="fecharDlg">Cancelar</button><button class="b">Salvar</button></div></form>`);
+  <div class="end">${m?`<button type="button" class="b d" style="margin-right:auto" data-a="excluir" data-k="${esc(m.id)}">Remover</button>`:""}<button type="button" class="b s" data-a="fecharDlg">Cancelar</button><button class="b">Salvar</button></div></form>`);
 }
 function formEntrar(criar){
   abrir(`<form data-f="${criar?"criar":"entrar"}"><h2 style="margin:0">${criar?"Criar conta de admin":"Entrar"}</h2>${criar?'<p class="mut" style="margin:0">Um admin atual precisa liberar a conta.</p><label class="f">Nome<input name="nome" required maxlength="40"></label>':""}<label class="f">E-mail<input name="email" type="email" required autocomplete="email"></label><label class="f">Senha<input name="senha" type="password" required minlength="6" autocomplete="${criar?"new-password":"current-password"}"></label>
@@ -271,7 +271,7 @@ const A={
   novo(){formMembro()},editar(k){formMembro(de(k))},
   async importar(){const o={};for(const[id,nome,div,strikes]of INICIAIS)o["membros/m"+id]={id:String(id),nome,div,cargo:"anjo negro",strikes,seg:0};await gravar(o,"Membros importados.","Importou os membros do painel antigo")},
   async st(k,b){const m=de(k),n=+b.dataset.n;if(!m||n<0&&!m.strikes)return;await gravar({[`membros/m${k}/strikes`]:db.inc(n)},`${m.nome}: ${n>0?"+1":"−1"} strike.`,`${m.nome} (${k}): ${n>0?"+1":"−1"} strike manual`)},
-  async excluir(k){const m=de(k);dlg.close();if(await confirma(`Excluir ${m.nome}?`,"O cadastro e os strikes são apagados. O histórico das semanas fechadas fica.","Excluir",1))await gravar({["membros/m"+k]:null,["discord/m"+k]:null},"Membro excluído.",`Excluiu ${m.nome} (${k}), que tinha ${m.strikes||0} strike(s)`)},
+  async excluir(k){const m=de(k);dlg.close();if(await confirma(`Remover ${m.nome}?`,`ID ${m.id}, ${m.strikes||0} strike(s). O cadastro e os strikes são apagados. O histórico das semanas fechadas fica.`,"Remover",1))await gravar({["membros/m"+k]:null,["discord/m"+k]:null},`${m.nome} foi removido.`,`Removeu ${m.nome} (${k}), que tinha ${m.strikes||0} strike(s)`)},
   conferir(){const txt=$("#rk").value;R={txt,modo:$("[name=modo]:checked").value,novos:{},...lerRanking(txt)};$("#prev").innerHTML=previa()},
   async virarCore(k,b){const m=de(k);if(!m)return;b.disabled=true;if(await gravar({[`membros/m${k}/div`]:"CORE"},`${m.nome} agora é CORE, meta de ${metaTxt(cfg().metas.CORE)}.`,`${m.nome} (${k}): divisão ${m.div} → CORE`)&&R)$("#prev").innerHTML=previa();else b.disabled=false},
   async salvarHoras(){
