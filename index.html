@@ -304,8 +304,8 @@ const A={
     const k=nSemana()-1,w=S.semanas["s"+k];if(!await confirma(`Desfazer a semana ${k}?`,"Os strikes desse fechamento saem e as horas daquela semana voltam. Horas já lançadas na semana nova são perdidas.","Desfazer",1))return;
     const o={["semanas/s"+k]:null,semana:k};for(const x of Object.values(w.m||{})){const m=de(x.id);if(!m)continue;o[`membros/m${x.id}/seg`]=x.seg;if(x.d)o[`membros/m${x.id}/strikes`]=Math.max(0,(m.strikes||0)-x.d)}
     await gravar(o,"Fechamento desfeito.",`Desfez o fechamento da semana ${k}`)},
-  relatorio(k){const w=S.semanas[k],l=Object.values(w.m||{}),D=S.discord||{},L=cfg().limite,st=l.filter(m=>m.d>0).sort((a,b)=>b.antes-a.antes);
-    copiar(`**SAER | Semana ${w.n} (fechada em ${dia(w.fim)})**\n\n✅ **Bateram a meta:** ${l.filter(m=>m.seg>=m.meta).map(m=>m.nome).join(", ")||"ninguém"}\n\n❌ **Levaram strike:**\n${st.map(m=>`${D["m"+m.id]?`<@${D["m"+m.id]}>`:m.nome} | ${m.id} | ${m.div} | fez ${curto(m.seg)} de ${metaTxt(m.meta)} | ${m.antes+m.d}${L?"/"+L:""} strikes${L&&m.antes+m.d>=L?" ⚠️ limite":""}`).join("\n")||"ninguém"}`)},
+  relatorio(k){const w=S.semanas[k],l=Object.values(w.m||{}),L=cfg().limite,st=l.filter(m=>m.d>0).sort((a,b)=>b.antes+b.d-a.antes-a.d||a.nome.localeCompare(b.nome));
+    copiar(`**SAER | Semana ${w.n} (fechada em ${dia(w.fim)})**\n\n✅ **Bateram a meta:** ${l.filter(m=>m.seg>=m.meta).map(m=>m.nome).join(", ")||"ninguém"}\n\n❌ **Levaram strike:**\n${st.map(m=>`${m.nome} | ${m.id} | ${m.div} | fez ${curto(m.seg)} de ${metaTxt(m.meta)} | ${m.antes+m.d}${L?"/"+L:""} strikes${L&&m.antes+m.d>=L?" ⚠️ limite":""}`).join("\n")||"ninguém"}`)},
   png(){$("#cv").toBlob(b=>baixar(b,"png"))},pdf(){baixar(fazPdf(),"pdf")},
   async copiarImg(){try{await navigator.clipboard.write([new ClipboardItem({"image/png":new Promise(r=>$("#cv").toBlob(r))})]);toast("Imagem copiada. Cole no Discord com Ctrl+V.")}catch(e){toast("O navegador não deixou copiar. Use o botão PNG.",1)}},
   liberar(k){const p=S.pedidos[k];gravar({["admins/"+k]:{nome:p.nome},["pedidos/"+k]:null},p.nome+" agora é admin.",`Liberou ${p.nome} como admin`)},
